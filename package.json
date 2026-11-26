@@ -1,0 +1,32 @@
+{
+  "name": "secure-connect-backend",
+  "version": "1.0.0",
+  "description": "Lab 4: Secure Connect and Communication Platform - Express, MongoDB, JWT, RBAC, Socket.IO, and EventEmitter",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed:admin": "node src/scripts/seedAdmin.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "mongodb",
+    "jwt",
+    "bcrypt",
+    "rbac",
+    "socket.io",
+    "eventemitter"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.13.0",
+    "socket.io": "^4.8.1"
+  }
+}

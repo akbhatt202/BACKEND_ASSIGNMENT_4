@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Connect — Socket.IO Chat Test Client</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1 { font-size: 1.4rem; }
+    .card { background: #1e293b; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 0.25rem; color: #94a3b8; }
+    input, button { padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #334155; font-size: 0.95rem; }
+    input { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; margin-bottom: 0.75rem; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; margin-right: 0.5rem; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #475569; }
+    #log { background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 0.75rem; height: 260px; overflow-y: auto; font-family: monospace; font-size: 0.85rem; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Secure Connect — Socket.IO Test Client</h1>
+
+  <div class="card">
+    <label for="serverUrl">Server URL</label>
+    <input id="serverUrl" value="http://localhost:5000" />
+
+    <label for="jwtToken">JWT Token (from POST /api/auth/login)</label>
+    <input id="jwtToken" placeholder="Paste your JWT here..." />
+
+    <button id="connectBtn">Connect</button>
+    <button id="disconnectBtn" class="secondary">Disconnect</button>
+  </div>
+
+  <div class="card">
+    <label for="roomName">Room Name</label>
+    <input id="roomName" value="general" />
+    <button id="joinBtn">Join Room</button>
+  </div>
+
+  <div class="card">
+    <label for="messageInput">Message</label>
+    <input id="messageInput" placeholder="Hello everyone!" />
+    <button id="sendBtn">Send Message</button>
+  </div>
+
+  <div class="card">
+    <label>Live Event Log</label>
+    <div id="log"></div>
+  </div>
+
+  <script src="http://localhost:5000/socket.io/socket.io.js"></script>
+  <script>
+    const logEl = document.getElementById('log');
+    let socket = null;
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent += `[${time}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    document.getElementById('connectBtn').onclick = () => {
+      const url = document.getElementById('serverUrl').value.trim();
+      const token = document.getElementById('jwtToken').value.trim();
+
+      if (typeof io === 'undefined') {
+        log('ERROR: Could not load /socket.io/socket.io.js. Ensure the backend server is running.');
+        return;
+      }
+
+      if (socket) socket.disconnect();
+
+      socket = io(url, { auth: { token } });
+
+      socket.on('connect', () => log(`Connected (socketId=${socket.id})`));
+      socket.on('connect_error', (err) => log(`Connection rejected: ${err.message}`));
+      socket.on('userJoined', (data) => log(`[userJoined] ${JSON.stringify(data)}`));
+      socket.on('messageReceived', (data) => log(`[messageReceived] ${data.sender} (${data.room}): ${data.message} @ ${data.timestamp}`));
+      socket.on('userDisconnected', (data) => log(`[userDisconnected] ${JSON.stringify(data)}`));
+      socket.on('errorMessage', (data) => log(`[errorMessage] ${JSON.stringify(data)}`));
+      socket.on('disconnect', (reason) => log(`Disconnected (${reason})`));
+    };
+
+    document.getElementById('disconnectBtn').onclick = () => {
+      if (socket) socket.disconnect();
+    };
+
+    document.getElementById('joinBtn').onclick = () => {
+      const room = document.getElementById('roomName').value.trim();
+      if (!socket || !socket.connected) return log('Not connected.');
+      socket.emit('joinRoom', { room });
+    };
+
+    document.getElementById('sendBtn').onclick = () => {
+      const room = document.getElementById('roomName').value.trim();
+      const message = document.getElementById('messageInput').value.trim();
+      if (!socket || !socket.connected) return log('Not connected.');
+      socket.emit('sendMessage', { room, message });
+      document.getElementById('messageInput').value = '';
+    };
+  </script>
+</body>
+</html>
